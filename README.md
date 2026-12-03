@@ -1,4 +1,4 @@
-# RecoverIQ 3.1
+# RecoverIQ
 
 India-ready debt resolution and collections control platform built with a modular monolith architecture.
 
