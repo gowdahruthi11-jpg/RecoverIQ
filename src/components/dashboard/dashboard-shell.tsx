@@ -7,11 +7,13 @@ import {
   Scale,
   ShieldCheck,
 } from "lucide-react";
-import type { SupabaseStatusSummary } from "@/types";
+import type { AuthUserContext, SupabaseStatusSummary } from "@/types";
 import {
-  PLATFORM_MODULES,
-  PLATFORM_NAV_ITEMS,
-} from "@/lib/utils/navigation";
+  canAccessRoute,
+  ROLE_DESCRIPTIONS,
+  ROLE_LABELS,
+} from "@/lib/auth/rbac";
+import { PLATFORM_MODULES } from "@/lib/utils/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,86 +24,104 @@ import { RecoveryOverviewChart } from "./recovery-overview-chart";
 
 export function DashboardShell({
   supabaseStatus,
+  authContext,
 }: {
   supabaseStatus: SupabaseStatusSummary;
+  authContext: AuthUserContext;
 }) {
+  const authorizedModules = PLATFORM_MODULES.filter((mod) =>
+    canAccessRoute(authContext.role, mod.route)
+  );
+  const roleLabel = authContext.role
+    ? ROLE_LABELS[authContext.role]
+    : "Unassigned";
+  const roleDescription = authContext.role
+    ? ROLE_DESCRIPTIONS[authContext.role]
+    : "Pending role assignment.";
+
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Phase 0 Foundation"
-        badgeLabel={
-          supabaseStatus.configured ? "Supabase Configured" : "Setup Pending"
-        }
-        badgeVariant={supabaseStatus.configured ? "live" : "warning"}
+        eyebrow={`Phase 1 • ${authContext.institutionName ?? "RecoverIQ"}`}
+        badgeLabel={`Role: ${roleLabel}`}
+        badgeVariant="info"
         title="RecoverIQ 3.1 Command Center"
-        description="India-ready debt resolution and collections control plane. Phase 0 establishes the modular monolith shell, Supabase client boundary, and reusable UI primitives."
+        description={roleDescription}
         actions={
           <>
-            <Link href="/accounts">
-              <Button variant="outline" size="sm">
-                Explore Accounts Shell
-              </Button>
-            </Link>
-            <Link href="/login">
-              <Button variant="primary" size="sm">
-                Operator Sign In
-              </Button>
-            </Link>
+            {canAccessRoute(authContext.role, "/accounts") && (
+              <Link href="/accounts">
+                <Button variant="outline" size="sm">
+                  Open Accounts
+                </Button>
+              </Link>
+            )}
+            {canAccessRoute(authContext.role, "/admin/users") && (
+              <Link href="/admin/users">
+                <Button variant="primary" size="sm">
+                  Manage Users &amp; Roles
+                </Button>
+              </Link>
+            )}
           </>
         }
       />
 
-      {/* Explicit Demo vs Real Data Distinction Notice */}
+      {/* Explicit Demo vs Real Data & RBAC Scope Notice */}
       <Card className="border-blue-500/25 bg-blue-950/20">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-400" />
             <div className="space-y-0.5">
               <p className="text-sm font-medium text-white">
-                Data Integrity Guardrail Active
+                Server-Verified Session &amp; Tenant Isolation Active
               </p>
               <p className="text-xs text-slate-300">
-                {supabaseStatus.configured
-                  ? `Supabase URL detected. Current runtime data mode: ${supabaseStatus.dataMode.toUpperCase()}. Financial KPIs remain unassigned until database schemas are populated.`
-                  : "Supabase credentials are not configured in .env.local yet. Financial KPIs display empty placeholders instead of fabricated numbers."}
+                Signed in as <strong className="text-white">{authContext.email}</strong>{" "}
+                ({roleLabel}) in{" "}
+                <strong className="text-white">
+                  {authContext.institutionName ?? "Unscoped"}
+                </strong>
+                . Financial KPIs remain unassigned until Phase 2 loan ledger
+                tables are connected.
               </p>
             </div>
           </div>
-          <Badge variant={supabaseStatus.configured ? "info" : "warning"}>
+          <Badge variant={supabaseStatus.configured ? "live" : "warning"}>
             Mode: {supabaseStatus.dataMode}
           </Badge>
         </CardContent>
       </Card>
 
-      {/* Real architectural metrics + honest awaiting-DB financial slots */}
+      {/* Architectural + honest awaiting-DB KPI cards */}
       <section
         aria-label="Platform readiness and portfolio metrics"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <MetricCard
-          title="Modular Domain Slices"
-          value={String(PLATFORM_MODULES.length)}
-          subtitle={`${PLATFORM_NAV_ITEMS.length + 1} initial routes active`}
+          title="Authorised Modules"
+          value={String(authorizedModules.length)}
+          subtitle={`Scoped for ${roleLabel}`}
           icon={Layers}
-          badgeLabel="Phase 0 Ready"
+          badgeLabel="RBAC Enforced"
           badgeVariant="info"
         />
         <MetricCard
           title="Supabase Connection"
-          value={supabaseStatus.configured ? "Ready" : "Unconfigured"}
+          value={supabaseStatus.configured ? "Connected" : "Unconfigured"}
           subtitle={
             supabaseStatus.configured
-              ? "Anon key & URL validated"
+              ? "Server session verified"
               : "Set NEXT_PUBLIC_SUPABASE_*"
           }
           icon={Database}
-          badgeLabel={supabaseStatus.configured ? "Connected" : "Pending"}
+          badgeLabel={supabaseStatus.configured ? "Active" : "Pending"}
           badgeVariant={supabaseStatus.configured ? "success" : "warning"}
         />
         <MetricCard
           title="Portfolio Under Resolution"
           value="—"
-          subtitle="Awaiting Phase 1 PostgreSQL ledger"
+          subtitle="Awaiting Phase 2 PostgreSQL ledger"
           icon={BadgeIndianRupee}
           badgeLabel="No Mock Math"
           badgeVariant="default"
@@ -128,42 +148,46 @@ export function DashboardShell({
               <div className="flex items-center gap-2">
                 <Activity className="h-4 w-4 text-blue-400" />
                 <h3 className="text-sm font-semibold text-white">
-                  Phase 0 Verification
+                  Phase 1 Security Controls
                 </h3>
               </div>
-              <Badge variant="success">Active</Badge>
+              <Badge variant="success">Enforced</Badge>
             </div>
 
             <ul className="space-y-2.5 text-xs">
               <li className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#080E1A] px-3 py-2.5">
-                <span className="text-slate-300">App Router + TypeScript</span>
-                <span className="font-medium text-emerald-400">Configured</span>
+                <span className="text-slate-300">Proxy Session Gate</span>
+                <span className="font-medium text-emerald-400">Fail-Closed</span>
               </li>
               <li className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#080E1A] px-3 py-2.5">
-                <span className="text-slate-300">Tailwind CSS Theme</span>
-                <span className="font-medium text-emerald-400">Navy / Blue</span>
-              </li>
-              <li className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#080E1A] px-3 py-2.5">
-                <span className="text-slate-300">Supabase SSR & Browser</span>
-                <span className="font-medium text-blue-300">
-                  {supabaseStatus.configured ? "Configured" : "Client Ready"}
+                <span className="text-slate-300">Role Verification</span>
+                <span className="font-medium text-emerald-400">
+                  DB Membership
                 </span>
               </li>
               <li className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#080E1A] px-3 py-2.5">
-                <span className="text-slate-300">Service Role Isolation</span>
-                <span className="font-medium text-emerald-400">Server-only</span>
+                <span className="text-slate-300">Borrower PII Access</span>
+                <span className="font-medium text-blue-300">
+                  {authContext.role === "executive"
+                    ? "Restricted (Aggregated)"
+                    : authContext.role === "agent"
+                      ? "Assigned Only"
+                      : authContext.role === "borrower"
+                        ? "Self Only"
+                        : "Institution Scope"}
+                </span>
               </li>
               <li className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#080E1A] px-3 py-2.5">
-                <span className="text-slate-300">Vitest + Playwright</span>
-                <span className="font-medium text-blue-300">Configured</span>
+                <span className="text-slate-300">Service Role Key</span>
+                <span className="font-medium text-emerald-400">Server-only</span>
               </li>
             </ul>
           </CardContent>
         </Card>
       </div>
 
-      {/* Modular Monolith Grid */}
-      <ModuleStatusGrid modules={PLATFORM_MODULES} />
+      {/* Authorized Modular Monolith Grid */}
+      <ModuleStatusGrid modules={authorizedModules} />
     </div>
   );
 }

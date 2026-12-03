@@ -3,9 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { loginSchema } from "@/lib/validation/auth";
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+import { loginSchema, sanitizeRedirectPath } from "@/lib/validation/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,19 +22,29 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
+export interface LoginFormProps {
+  supabaseConfigured: boolean;
+  redirectTo?: string;
+  initialNotice?: string | null;
+}
+
 export function LoginForm({
   supabaseConfigured,
-}: {
-  supabaseConfigured: boolean;
-}) {
+  redirectTo,
+  initialNotice,
+}: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [rememberMe, setRememberMe] = React.useState(true);
   const [fieldErrors, setFieldErrors] = React.useState<{
     email?: string;
     password?: string;
   }>({});
-  const [formError, setFormError] = React.useState<string | null>(null);
+  const [formError, setFormError] = React.useState<string | null>(
+    initialNotice ?? null
+  );
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -37,7 +52,7 @@ export function LoginForm({
     setFormError(null);
     setFieldErrors({});
 
-    const parsed = loginSchema.safeParse({ email, password });
+    const parsed = loginSchema.safeParse({ email, password, rememberMe });
     if (!parsed.success) {
       const flattened = parsed.error.flatten().fieldErrors;
       setFieldErrors({
@@ -47,30 +62,48 @@ export function LoginForm({
       return;
     }
 
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
+    if (!supabaseConfigured) {
       setFormError(
-        "Supabase Auth is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local to enable live authentication."
+        "Supabase Auth is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local to authenticate."
       );
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: parsed.data.email,
-        password: parsed.data.password,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: parsed.data.email,
+          password: parsed.data.password,
+          rememberMe: parsed.data.rememberMe,
+          redirectTo: sanitizeRedirectPath(redirectTo, "/dashboard"),
+        }),
       });
 
-      if (error) {
-        setFormError(error.message);
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        redirectTo?: string;
+        fieldErrors?: { email?: string[]; password?: string[] };
+      };
+
+      if (!response.ok) {
+        if (payload.fieldErrors) {
+          setFieldErrors({
+            email: payload.fieldErrors.email?.[0],
+            password: payload.fieldErrors.password?.[0],
+          });
+        }
+        setFormError(payload.error ?? "Authentication failed. Please try again.");
         return;
       }
 
-      router.push("/dashboard");
+      router.push(sanitizeRedirectPath(payload.redirectTo, "/dashboard"));
       router.refresh();
     } catch {
-      setFormError("Unable to reach Supabase Authentication service.");
+      setFormError("Unable to reach authentication service. Check your connection.");
     } finally {
       setIsSubmitting(false);
     }
@@ -97,10 +130,10 @@ export function LoginForm({
         </div>
 
         <div className="space-y-1 pt-1">
-          <CardTitle className="text-lg">Operator Sign In</CardTitle>
+          <CardTitle className="text-lg">Sign In</CardTitle>
           <CardDescription>
-            Authenticate with your regulated NBFC / enterprise credentials via
-            Supabase Auth.
+            Protected enterprise access. Authenticate with your institution
+            account via Supabase Auth.
           </CardDescription>
         </div>
       </CardHeader>
@@ -110,9 +143,9 @@ export function LoginForm({
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-amber-200">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
             <p className="leading-relaxed">
-              Supabase environment variables are not configured yet. Form
-              validation is active; live sign-in activates once{" "}
-              <code className="text-amber-100">.env.local</code> is populated.
+              Supabase environment variables are missing. Protected dashboards
+              remain locked until <code className="text-amber-100">.env.local</code>{" "}
+              is configured and migrations are applied.
             </p>
           </div>
         )}
@@ -128,26 +161,62 @@ export function LoginForm({
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <Input
-            label="Corporate Email"
+            label="Work Email"
             type="email"
             name="email"
             autoComplete="email"
-            placeholder="compliance@institution.in"
+            placeholder="operator@institution.in"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={fieldErrors.email}
+            disabled={isSubmitting}
           />
 
           <Input
             label="Password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             name="password"
             autoComplete="current-password"
             placeholder="••••••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={fieldErrors.password}
+            disabled={isSubmitting}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="rounded p-1 text-slate-400 hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/60 cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            }
           />
+
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                disabled={isSubmitting}
+                className="h-3.5 w-3.5 rounded border-slate-700 bg-[#070B14] text-blue-600 focus:ring-blue-500"
+              />
+              <span>Remember session</span>
+            </label>
+
+            <Link
+              href="/forgot-password"
+              className="font-medium text-blue-400 hover:text-blue-300"
+            >
+              Forgot password?
+            </Link>
+          </div>
 
           <Button
             type="submit"
@@ -161,15 +230,10 @@ export function LoginForm({
           </Button>
         </form>
 
-        <div className="border-t border-slate-800/80 pt-4 flex items-center justify-between text-xs">
-          <span className="text-slate-500">Phase 0 Shell Access</span>
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1 font-medium text-blue-400 hover:text-blue-300"
-          >
-            <span>Open Dashboard Shell</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+        <div className="border-t border-slate-800/80 pt-4 text-[11px] text-slate-400 leading-relaxed">
+          Access is strictly provisioned by your{" "}
+          <span className="text-slate-200 font-medium">Institution Admin</span>.
+          Public registration cannot grant privileged roles.
         </div>
       </CardContent>
     </Card>

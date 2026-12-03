@@ -1,19 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Clock, Menu, Shield, UserCheck } from "lucide-react";
-import type { SupabaseStatusSummary } from "@/types";
+import { Building2, Clock, Menu, UserCheck } from "lucide-react";
+import type { AuthUserContext, SupabaseStatusSummary } from "@/types";
+import { ROLE_LABELS } from "@/lib/auth/rbac";
 import { findNavItemByPath } from "@/lib/utils/navigation";
 import { Badge } from "@/components/ui/badge";
 import { DataModeBadge } from "./data-mode-banner";
+import { LogoutButton } from "./logout-button";
 
 export interface TopbarProps {
   onOpenMobileMenu: () => void;
   supabaseStatus: SupabaseStatusSummary;
+  authContext: AuthUserContext;
 }
 
-export function Topbar({ onOpenMobileMenu, supabaseStatus }: TopbarProps) {
+export function Topbar({
+  onOpenMobileMenu,
+  supabaseStatus,
+  authContext,
+}: TopbarProps) {
   const pathname = usePathname();
   const activeNav = findNavItemByPath(pathname);
 
@@ -53,6 +59,13 @@ export function Topbar({ onOpenMobileMenu, supabaseStatus }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-2.5 shrink-0">
+        {authContext.institutionName && (
+          <div className="hidden 2xl:flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#0C1322] px-3 py-1 text-xs text-slate-300">
+            <Building2 className="h-3.5 w-3.5 text-blue-400" />
+            <span>{authContext.institutionName}</span>
+          </div>
+        )}
+
         <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#0C1322] px-3 py-1 text-xs text-slate-300">
           <Clock className="h-3.5 w-3.5 text-blue-400" />
           <span>RBI Window: 08:00–19:00 IST</span>
@@ -60,17 +73,14 @@ export function Topbar({ onOpenMobileMenu, supabaseStatus }: TopbarProps) {
 
         <DataModeBadge status={supabaseStatus} />
 
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0C1322] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-blue-500/40 hover:text-white transition-colors"
-        >
-          {supabaseStatus.configured ? (
-            <UserCheck className="h-3.5 w-3.5 text-blue-400" />
-          ) : (
-            <Shield className="h-3.5 w-3.5 text-slate-400" />
-          )}
-          <span className="hidden sm:inline">Sign In</span>
-        </Link>
+        {authContext.role && (
+          <Badge variant="info" className="hidden sm:inline-flex">
+            <UserCheck className="h-3 w-3" />
+            <span>{ROLE_LABELS[authContext.role]}</span>
+          </Badge>
+        )}
+
+        <LogoutButton variant="outline" size="sm" label="Sign Out" />
       </div>
     </header>
   );

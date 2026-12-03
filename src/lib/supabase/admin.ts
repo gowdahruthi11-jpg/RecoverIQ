@@ -1,8 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getPublicSupabaseConfig } from "./env";
+import { getServerRealtimeOptions } from "./realtime-transport";
 
 /**
- * Server-only Supabase admin client using SUPABASE_SERVICE_ROLE_KEY.
+ * Server-only Supabase admin client using SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY.
  * Never import this file in client components or browser bundles.
  */
 export function createSupabaseAdminClient(): SupabaseClient | null {
@@ -13,20 +14,28 @@ export function createSupabaseAdminClient(): SupabaseClient | null {
   }
 
   const { url } = getPublicSupabaseConfig();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  const secretKey = (
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    ""
+  ).trim();
 
   if (
     !url ||
-    !serviceRoleKey ||
-    serviceRoleKey.includes("your-supabase-service-role-key")
+    !secretKey ||
+    secretKey.includes("your-supabase-service-role-key") ||
+    secretKey.includes("your-supabase-secret-key")
   ) {
     return null;
   }
 
-  return createClient(url, serviceRoleKey, {
+  const realtime = getServerRealtimeOptions();
+
+  return createClient(url, secretKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
     },
+    ...(realtime ? { realtime } : {}),
   });
 }

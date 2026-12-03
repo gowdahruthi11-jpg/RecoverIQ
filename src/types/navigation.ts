@@ -21,7 +21,8 @@ export interface NavItem {
     | "AlertTriangle"
     | "HeartHandshake"
     | "ScrollText"
-    | "BarChart3";
+    | "BarChart3"
+    | "Users";
 }
 
 export interface NavGroup {

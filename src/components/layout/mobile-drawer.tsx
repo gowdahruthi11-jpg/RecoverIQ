@@ -2,14 +2,20 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import type { AuthUserContext } from "@/types";
 import { Sidebar } from "./sidebar";
 
 export interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
+  authContext: AuthUserContext;
 }
 
-export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
+export function MobileDrawer({
+  open,
+  onClose,
+  authContext,
+}: MobileDrawerProps) {
   useEffect(() => {
     if (!open) return;
 
@@ -43,6 +49,7 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
           collapsed={false}
           onToggleCollapse={() => {}}
           onNavigate={onClose}
+          authContext={authContext}
         />
         <button
           type="button"

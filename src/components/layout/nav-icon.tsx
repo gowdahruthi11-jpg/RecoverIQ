@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Scale,
   ScrollText,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { NavItem } from "@/types";
@@ -22,6 +23,7 @@ const ICON_MAP: Record<NavItem["iconName"], LucideIcon> = {
   HeartHandshake,
   ScrollText,
   BarChart3,
+  Users,
 };
 
 export function NavIcon({

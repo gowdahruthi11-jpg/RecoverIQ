@@ -82,6 +82,15 @@ export const PLATFORM_NAV_ITEMS: NavItem[] = [
     moduleTag: "Audit",
     iconName: "ScrollText",
   },
+  {
+    id: "admin-users",
+    label: "User & Role Admin",
+    href: "/admin/users",
+    section: "governance",
+    description: "Institution member provisioning, roles, and access states",
+    moduleTag: "RBAC",
+    iconName: "Users",
+  },
 ];
 
 export const PLATFORM_NAV_GROUPS: NavGroup[] = [

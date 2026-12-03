@@ -2,9 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getPublicSupabaseConfig } from "./env";
+import { getServerRealtimeOptions } from "./realtime-transport";
 
 /**
- * Creates a request-scoped Supabase server client using Next.js cookies and the public anon key.
+ * Creates a request-scoped Supabase server client using Next.js cookies and the public anon/publishable key.
  * Returns null if Supabase environment variables are not configured yet.
  */
 export async function createSupabaseServerClient(): Promise<SupabaseClient | null> {
@@ -15,8 +16,10 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
   }
 
   const cookieStore = await cookies();
+  const realtime = getServerRealtimeOptions();
 
   return createServerClient(url, anonKey, {
+    ...(realtime ? { realtime } : {}),
     cookies: {
       getAll() {
         return cookieStore.getAll();
