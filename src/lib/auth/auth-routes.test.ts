@@ -136,6 +136,12 @@ function setupAuthProfileAndMembership(options: {
   });
 }
 
+const TEST_USER_ADMIN = "11111111-1111-4111-8111-111111111101";
+const TEST_USER_INACTIVE = "11111111-1111-4111-8111-111111111102";
+const TEST_USER_AGENT = "11111111-1111-4111-8111-111111111103";
+const TEST_INST_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const TEST_INST_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
 describe("Authentication, protected routes, and RBAC API handlers", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://exampleproj.supabase.co");
@@ -154,14 +160,14 @@ describe("Authentication, protected routes, and RBAC API handlers", () => {
 
   it("handles successful login and remembers persistent session", async () => {
     mockSignInWithPassword.mockResolvedValue({
-      data: { user: { id: "user-1", email: "admin@nbfc.in" } },
+      data: { user: { id: TEST_USER_ADMIN, email: "admin@nbfc.in" } },
       error: null,
     });
     setupAuthProfileAndMembership({
-      userId: "user-1",
+      userId: TEST_USER_ADMIN,
       email: "admin@nbfc.in",
       fullName: "Admin",
-      institutionId: "inst-a",
+      institutionId: TEST_INST_A,
       institutionName: "NBFC A",
       role: "institution_admin",
     });
@@ -187,14 +193,14 @@ describe("Authentication, protected routes, and RBAC API handlers", () => {
 
   it("creates ephemeral session cookie when rememberMe is false", async () => {
     mockSignInWithPassword.mockResolvedValue({
-      data: { user: { id: "user-1", email: "admin@nbfc.in" } },
+      data: { user: { id: TEST_USER_ADMIN, email: "admin@nbfc.in" } },
       error: null,
     });
     setupAuthProfileAndMembership({
-      userId: "user-1",
+      userId: TEST_USER_ADMIN,
       email: "admin@nbfc.in",
       fullName: "Admin",
-      institutionId: "inst-a",
+      institutionId: TEST_INST_A,
       institutionName: "NBFC A",
       role: "institution_admin",
     });
@@ -231,12 +237,49 @@ describe("Authentication, protected routes, and RBAC API handlers", () => {
     expect(res.status).toBe(401);
   });
 
+  it("blocks deactivated profiles on login and records an audit event", async () => {
+    mockSignInWithPassword.mockResolvedValue({
+      data: { user: { id: TEST_USER_INACTIVE, email: "inactive@nbfc.in" } },
+      error: null,
+    });
+    mockSignOut.mockResolvedValue({ error: null });
+    mockServerFrom.mockImplementation(() => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: { is_active: false },
+          }),
+        }),
+      }),
+    }));
+
+    const insertMock = vi.fn().mockResolvedValue({ error: null });
+    mockAdminFrom.mockReturnValue({ insert: insertMock });
+
+    const req = new NextRequest("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email: "inactive@nbfc.in",
+        password: "Password!2026",
+      }),
+    });
+
+    const res = await loginPost(req);
+    expect(res.status).toBe(403);
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(insertMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event_type: "auth.login_blocked_inactive",
+      })
+    );
+  });
+
   it("logs out authenticated users and clears session", async () => {
     setupAuthProfileAndMembership({
-      userId: "user-1",
+      userId: TEST_USER_ADMIN,
       email: "admin@nbfc.in",
       fullName: "Admin",
-      institutionId: "inst-a",
+      institutionId: TEST_INST_A,
       institutionName: "NBFC A",
       role: "institution_admin",
     });
@@ -261,10 +304,10 @@ describe("Authentication, protected routes, and RBAC API handlers", () => {
 
   it("prevents privilege escalation when non-admin invites or modifies roles", async () => {
     setupAuthProfileAndMembership({
-      userId: "agent-1",
+      userId: TEST_USER_AGENT,
       email: "agent@nbfc.in",
       fullName: "Agent One",
-      institutionId: "inst-a",
+      institutionId: TEST_INST_A,
       institutionName: "NBFC A",
       role: "agent",
     });
@@ -297,10 +340,10 @@ describe("Authentication, protected routes, and RBAC API handlers", () => {
 
   it("blocks cross-institution membership modification by an Institution Admin", async () => {
     setupAuthProfileAndMembership({
-      userId: "admin-a",
+      userId: TEST_USER_ADMIN,
       email: "admin@nbfc-a.in",
       fullName: "Admin A",
-      institutionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      institutionId: TEST_INST_A,
       institutionName: "NBFC A",
       role: "institution_admin",
     });
@@ -314,8 +357,8 @@ describe("Authentication, protected routes, and RBAC API handlers", () => {
               maybeSingle: async () => ({
                 data: {
                   id: "22222222-2222-4222-8222-222222222222",
-                  institution_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-                  user_id: "user-b",
+                  institution_id: TEST_INST_B,
+                  user_id: "33333333-3333-4333-8333-333333333333",
                   role: "agent",
                   status: "active",
                   invitation_status: "accepted",

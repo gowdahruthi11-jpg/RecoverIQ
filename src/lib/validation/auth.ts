@@ -70,6 +70,21 @@ export type UpdateMembershipInput = z.infer<typeof updateMembershipSchema>;
 
 export const uuidParamSchema = z.string().uuid("Invalid identifier format");
 
+export const auditEventSchema = z.object({
+  institutionId: z.string().uuid().nullable().optional(),
+  actorUserId: z.string().uuid().nullable().optional(),
+  actorRole: z.enum(APP_ROLES).nullable().optional(),
+  eventType: z.string().trim().min(2).max(100),
+  targetTable: z.string().trim().max(100).nullable().optional(),
+  targetId: z.string().uuid().nullable().optional(),
+  summary: z.string().trim().min(1).max(500),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+  ipAddress: z.string().trim().max(64).nullable().optional(),
+  userAgent: z.string().trim().max(512).nullable().optional(),
+});
+
+export type ValidatedAuditEventInput = z.infer<typeof auditEventSchema>;
+
 /**
  * Ensures post-login or callback redirects stay within the same origin.
  */

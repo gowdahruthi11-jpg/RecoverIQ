@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { recordAuditEvent } from "@/lib/auth/audit";
+import {
+  extractRequestAuditMetadata,
+  recordAuditEvent,
+} from "@/lib/auth/audit";
 import { canAssignRole } from "@/lib/auth/rbac";
 import { requireApiAuthContext } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -92,8 +95,8 @@ export async function PATCH(
         actorInstitutionId: auth.context.institutionId,
         targetInstitutionId: targetMembership.institution_id,
       },
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-      userAgent: request.headers.get("user-agent"),
+      ipAddress: extractRequestAuditMetadata(request).ipAddress,
+      userAgent: extractRequestAuditMetadata(request).userAgent,
     });
 
     return NextResponse.json(
@@ -175,8 +178,7 @@ export async function PATCH(
       newStatus: updated.status,
       targetUserId: updated.user_id,
     },
-    ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-    userAgent: request.headers.get("user-agent"),
+    ...extractRequestAuditMetadata(request),
   });
 
   return NextResponse.json({ membership: updated });

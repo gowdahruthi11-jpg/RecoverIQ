@@ -22,7 +22,9 @@ export interface NavItem {
     | "HeartHandshake"
     | "ScrollText"
     | "BarChart3"
-    | "Users";
+    | "Users"
+    | "UserCheck"
+    | "FileSpreadsheet";
 }
 
 export interface NavGroup {

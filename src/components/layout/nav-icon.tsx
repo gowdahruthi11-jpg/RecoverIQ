@@ -3,11 +3,13 @@ import {
   BadgeIndianRupee,
   BarChart3,
   Bot,
+  FileSpreadsheet,
   HeartHandshake,
   Landmark,
   LayoutDashboard,
   Scale,
   ScrollText,
+  UserCheck,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +26,8 @@ const ICON_MAP: Record<NavItem["iconName"], LucideIcon> = {
   ScrollText,
   BarChart3,
   Users,
+  UserCheck,
+  FileSpreadsheet,
 };
 
 export function NavIcon({

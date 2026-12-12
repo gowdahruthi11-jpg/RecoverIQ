@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { recordAuditEvent } from "@/lib/auth/audit";
+import {
+  extractRequestAuditMetadata,
+  recordAuditEvent,
+} from "@/lib/auth/audit";
 import { requireApiAuthContext } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -156,7 +159,7 @@ export async function POST(request: NextRequest) {
     targetUserId = invited.user.id;
   }
 
-  await adminClient.from("user_profiles").upsert(
+  const { error: upsertError } = await adminClient.from("user_profiles").upsert(
     {
       id: targetUserId,
       email,
@@ -166,6 +169,13 @@ export async function POST(request: NextRequest) {
     },
     { onConflict: "id" }
   );
+
+  if (upsertError) {
+    return NextResponse.json(
+      { error: "Failed to persist user profile for institution membership" },
+      { status: 500 }
+    );
+  }
 
   const { data: membership, error: membershipError } = await adminClient
     .from("institution_memberships")
@@ -202,8 +212,7 @@ export async function POST(request: NextRequest) {
     targetId: membership.id,
     summary: `Invited ${email} with role ${role}`,
     metadata: { email, role },
-    ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-    userAgent: request.headers.get("user-agent"),
+    ...extractRequestAuditMetadata(request),
   });
 
   return NextResponse.json(

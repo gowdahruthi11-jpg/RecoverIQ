@@ -1,6 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { recordAuditEvent } from "@/lib/auth/audit";
+import {
+  extractRequestAuditMetadata,
+  recordAuditEvent,
+} from "@/lib/auth/audit";
 import { getPublicSupabaseConfig } from "@/lib/supabase/env";
 import { getServerRealtimeOptions } from "@/lib/supabase/realtime-transport";
 import { loginSchema, sanitizeRedirectPath } from "@/lib/validation/auth";
@@ -62,13 +65,14 @@ export async function POST(request: NextRequest) {
     password: parsed.data.password,
   });
 
+  const requestMeta = extractRequestAuditMetadata(request);
+
   if (error || !data.user) {
     await recordAuditEvent({
       eventType: "auth.login_failed",
       summary: `Failed sign-in attempt for ${parsed.data.email}`,
       metadata: { email: parsed.data.email },
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-      userAgent: request.headers.get("user-agent"),
+      ...requestMeta,
     });
 
     return NextResponse.json(
@@ -85,6 +89,14 @@ export async function POST(request: NextRequest) {
 
   if (profile && profile.is_active === false) {
     await supabase.auth.signOut();
+    await recordAuditEvent({
+      actorUserId: data.user.id,
+      eventType: "auth.login_blocked_inactive",
+      targetTable: "user_profiles",
+      targetId: data.user.id,
+      summary: `Blocked sign-in for deactivated profile (${parsed.data.email})`,
+      ...requestMeta,
+    });
     return NextResponse.json(
       { error: "Your account has been deactivated. Contact your institution administrator." },
       { status: 403 }
@@ -108,8 +120,7 @@ export async function POST(request: NextRequest) {
     targetId: data.user.id,
     summary: `Operator signed in (${parsed.data.email})`,
     metadata: { rememberMe: parsed.data.rememberMe },
-    ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-    userAgent: request.headers.get("user-agent"),
+    ...requestMeta,
   });
 
   const redirectParam =

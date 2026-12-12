@@ -42,17 +42,21 @@ export async function getAuthContext(): Promise<AuthUserContext | null> {
     return null;
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("user_profiles")
     .select("id, email, full_name, default_institution_id, is_active")
     .eq("id", user.id)
     .maybeSingle();
 
+  if (profileError) {
+    console.error("Failed to read user_profiles in getAuthContext:", profileError.message);
+  }
+
   if (profile && profile.is_active === false) {
     return null;
   }
 
-  const { data: memberships } = await supabase
+  const { data: memberships, error: membershipError } = await supabase
     .from("institution_memberships")
     .select(
       "id, institution_id, role, status, institutions ( id, name, code )"
@@ -60,6 +64,13 @@ export async function getAuthContext(): Promise<AuthUserContext | null> {
     .eq("user_id", user.id)
     .eq("status", "active")
     .order("created_at", { ascending: true });
+
+  if (membershipError) {
+    console.error(
+      "Failed to read institution_memberships in getAuthContext:",
+      membershipError.message
+    );
+  }
 
   const rows = (memberships ?? []) as unknown as RawMembershipRow[];
   const preferredMembership =

@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { recordAuditEvent } from "@/lib/auth/audit";
+import {
+  extractRequestAuditMetadata,
+  recordAuditEvent,
+} from "@/lib/auth/audit";
 import { getPublicSupabaseConfig } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema } from "@/lib/validation/auth";
@@ -51,8 +54,7 @@ export async function POST(request: NextRequest) {
     eventType: "auth.password_reset_requested",
     summary: `Password recovery requested for ${parsed.data.email}`,
     metadata: { email: parsed.data.email, dispatched: !error },
-    ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-    userAgent: request.headers.get("user-agent"),
+    ...extractRequestAuditMetadata(request),
   });
 
   if (error) {

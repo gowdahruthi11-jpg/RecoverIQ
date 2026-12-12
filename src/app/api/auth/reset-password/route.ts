@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { recordAuditEvent } from "@/lib/auth/audit";
+import {
+  extractRequestAuditMetadata,
+  recordAuditEvent,
+} from "@/lib/auth/audit";
+import { getAuthContext } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { resetPasswordSchema } from "@/lib/validation/auth";
 
@@ -55,14 +59,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  const authContext = await getAuthContext();
+
   await recordAuditEvent({
+    institutionId: authContext?.institutionId ?? null,
     actorUserId: user.id,
+    actorRole: authContext?.role ?? null,
     eventType: "auth.password_updated",
     targetTable: "user_profiles",
     targetId: user.id,
     summary: `Password updated via recovery flow (${user.email ?? user.id})`,
-    ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-    userAgent: request.headers.get("user-agent"),
+    ...extractRequestAuditMetadata(request),
   });
 
   return NextResponse.json({ ok: true });

@@ -1,6 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { recordAuditEvent } from "@/lib/auth/audit";
+import {
+  extractRequestAuditMetadata,
+  recordAuditEvent,
+} from "@/lib/auth/audit";
 import { getAuthContext } from "@/lib/auth/session";
 import { getPublicSupabaseConfig } from "@/lib/supabase/env";
 import { getServerRealtimeOptions } from "@/lib/supabase/realtime-transport";
@@ -45,8 +48,7 @@ export async function POST(request: NextRequest) {
       targetTable: "user_profiles",
       targetId: context.userId,
       summary: `Operator signed out (${context.email})`,
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-      userAgent: request.headers.get("user-agent"),
+      ...extractRequestAuditMetadata(request),
     });
   }
 

@@ -7,3 +7,5 @@ export * from "./error-state";
 export * from "./input";
 export * from "./loading-skeleton";
 export * from "./page-header";
+export * from "./pagination-controls";
+export * from "./phase2-badges";
