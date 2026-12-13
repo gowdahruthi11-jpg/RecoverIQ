@@ -9,3 +9,4 @@ export * from "./loading-skeleton";
 export * from "./page-header";
 export * from "./pagination-controls";
 export * from "./phase2-badges";
+export * from "./phase3-badges";

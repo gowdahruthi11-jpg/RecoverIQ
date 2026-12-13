@@ -56,6 +56,15 @@ export const PLATFORM_NAV_ITEMS: NavItem[] = [
     iconName: "AlertTriangle",
   },
   {
+    id: "collections",
+    label: "Collections Workbench",
+    href: "/collections",
+    section: "operations",
+    description: "Prioritized collection cases, outreach activities, PTPs, and agent workload",
+    moduleTag: "Collections",
+    iconName: "Briefcase",
+  },
+  {
     id: "agents",
     label: "AI & Field Agents",
     href: "/agents",

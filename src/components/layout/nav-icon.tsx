@@ -3,6 +3,7 @@ import {
   BadgeIndianRupee,
   BarChart3,
   Bot,
+  Briefcase,
   FileSpreadsheet,
   HeartHandshake,
   Landmark,
@@ -28,6 +29,7 @@ const ICON_MAP: Record<NavItem["iconName"], LucideIcon> = {
   Users,
   UserCheck,
   FileSpreadsheet,
+  Briefcase,
 };
 
 export function NavIcon({

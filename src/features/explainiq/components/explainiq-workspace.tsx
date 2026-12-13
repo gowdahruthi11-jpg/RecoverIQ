@@ -5,6 +5,7 @@ import { ModuleShellView } from "@/components/dashboard/module-shell-view";
 import { RecoveryOverviewChart } from "@/components/dashboard/recovery-overview-chart";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { formatCount } from "@/lib/utils/format";
+import { ExecutiveCollectionsPanel } from "@/features/collections/components/executive-collections-panel";
 import type { ExplainIqMetricRow } from "../types";
 
 const EXPLAINIQ_COLUMNS: DataTableColumn<ExplainIqMetricRow>[] = [
@@ -59,6 +60,8 @@ export function ExplainIqWorkspace({
           },
         ]}
       />
+
+      <ExecutiveCollectionsPanel />
 
       <RecoveryOverviewChart
         title="ExplainIQ Recovery Curve Shell"

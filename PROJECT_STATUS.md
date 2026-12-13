@@ -1,6 +1,6 @@
 # RecoverIQ 3.1 — Project Status
 
-## Current Phase: Phase 3 — Stage 6 Complete (Agent Workload & Assignment Workflows)
+## Current Phase: Phase 3 — Stage 7 Complete (Frontend Collections Dashboards & Case Management UI)
 
 ### Completed in Phase 0 & Phase 1
 - Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, Vitest, and Playwright foundation deployed to `https://recover-iq-seven.vercel.app`.
@@ -90,7 +90,14 @@
 - Exposed `POST /api/collections/cases/[id]/assign`, `GET /api/collections/agents/workload`, and `GET /api/collections/assignments` with strict RBAC and server-derived tenant isolation.
 - Added unit and mocked API tests in `src/features/collections/workload-assignments.test.ts`.
 
+### Completed in Phase 3 — Stage 7 (Frontend Collections Dashboards & Case Management UI)
+- Added Phase 3 badges and labels (`CollectionCaseStatusBadge`, `CollectionPriorityBadge`, `PromiseStatusBadge`, `AgentCapacityBadge`, `ActivityOutcomeBadge`) in `src/components/ui/phase3-badges.tsx` and added `Collections Workbench` (`/collections`) to `src/lib/utils/navigation.ts`.
+- Added zero-PII `getExecutiveCollectionsSummary` (`src/features/collections/executive.ts`) and `GET /api/collections/executive-summary` backed by `get_phase3_executive_collections_summary` RPC, integrated into `/analytics` (`ExecutiveCollectionsPanel`) for `institution_admin`, `manager`, and `executive`.
+- Built **Collections Workbench** (`/collections` and `src/features/collections/components/collections-dashboard.tsx`) with live KPIs, Recharts lifecycle distribution bar chart, manager agent workload & capacity monitor, batch prioritisation trigger, open-case-from-episode drawer, searchable/filterable paginated Cases Queue, Promise-to-Pay tracker, and Assignment Audit tab.
+- Built **Collection Case Detail Workspace** (`/collections/[id]` and `src/features/collections/components/collection-case-detail-workspace.tsx`) with explainable priority factor breakdowns, recommended next actions, lifecycle & controlled reopen workflows, workload-recommended case assignment, append-only outreach activity logging (including activity corrections), pending PTP recording, and confirmed payment reconciliation.
+- Added React Testing Library tests in `src/features/collections/components/phase3-dashboards.test.tsx`.
+
 ### Remaining Manual Supabase Steps & Next Stages
 - Apply `202612120001_phase3_collections_schema.sql` and `202612120002_phase3_collections_rls.sql` in Supabase SQL Editor after Phase 1 & Phase 2 migrations (`202612030001`, `202612030002`, `202612110001`, `202612110002`, `202612110003`).
 - Run `supabase/tests/phase3_rls_verification.sql` in Supabase SQL Editor and complete authenticated multi-user RLS checks.
-- Proceed to **Phase 3 — Stage 7 (Frontend Collections Dashboards & Case Management UI)** after Stage 6 review.
+- Proceed to **Phase 3 — Stage 8 (Automated Testing, Security Review & Final Verification)** after Stage 7 review.

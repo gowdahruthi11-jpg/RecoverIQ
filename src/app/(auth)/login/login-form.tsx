@@ -165,7 +165,7 @@ export function LoginForm({
             type="email"
             name="email"
             autoComplete="email"
-            placeholder="operator@institution.in"
+            placeholder="admin@recoveriq.test"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={fieldErrors.email}
@@ -177,7 +177,7 @@ export function LoginForm({
             type={showPassword ? "text" : "password"}
             name="password"
             autoComplete="current-password"
-            placeholder="••••••••••••"
+            placeholder="Test@123"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={fieldErrors.password}

@@ -24,7 +24,8 @@ export interface NavItem {
     | "BarChart3"
     | "Users"
     | "UserCheck"
-    | "FileSpreadsheet";
+    | "FileSpreadsheet"
+    | "Briefcase";
 }
 
 export interface NavGroup {

@@ -308,3 +308,27 @@ export interface CollectionAssignmentListResponseDto {
     totalPages: number;
   };
 }
+
+export interface ExecutiveCollectionsSummaryDto {
+  institutionId: string;
+  openCases: number;
+  inProgressCases: number;
+  ptpActiveCases: number;
+  escalatedCases: number;
+  resolvedCases: number;
+  closedCases: number;
+  lowPriorityOpenCases: number;
+  mediumPriorityOpenCases: number;
+  highPriorityOpenCases: number;
+  criticalPriorityOpenCases: number;
+  totalOpenOverduePaise: string;
+  pendingPtpCount: number;
+  keptPtpCount: number;
+  partiallyKeptPtpCount: number;
+  brokenPtpCount: number;
+  totalPromisedPaise: string;
+  totalFulfilledPaise: string;
+  ptpFulfilmentRateBps: number;
+  agentsWithOpenCases: number;
+  followUpsDueCount: number;
+}
